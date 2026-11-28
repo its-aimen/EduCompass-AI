@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — EduCompass AI</title>
+{% include "_assets.html" %}
+</head>
+<body data-reload-on-lang>
+
+<!-- shared gradient def for all circular progress rings -->
+<svg width="0" height="0" style="position:absolute;">
+  <defs>
+    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D9FF85"/>
+      <stop offset="100%" stop-color="#C0FF3E"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="app-shell">
+
+  {% set active = 'dashboard' %}
+  {% include "_sidebar.html" %}
+
+  <!-- ============================================================
+       MAIN
+       ============================================================ -->
+  <div class="main">
+
+    {% set title = "Your dashboard" %}
+    {% include "_topbar.html" %}
+
+    <div class="dash-body">
+
+      <!-- ============================================================
+           WELCOME BANNER (Tailwind) — real data from the saved profile
+           ============================================================ -->
+      <section class="relative mb-10 overflow-hidden rounded-3xl border border-ink-600 bg-gradient-to-br from-ink-800 via-ink-900 to-ink-950 p-6 sm:p-8">
+        <div class="pointer-events-none absolute -top-24 -end-24 h-72 w-72 rounded-full bg-royal/30 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-28 -start-16 h-64 w-64 rounded-full bg-lime/10 blur-3xl"></div>
+        <div class="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p class="mb-2 inline-flex items-center gap-2 rounded-full border border-lime/30 bg-lime/10 px-3 py-1 text-xs font-medium text-lime">
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-lime"></span><span>Gemma-powered · v1.0</span>
+            </p>
+            <h2 class="font-display text-3xl font-semibold text-mint sm:text-4xl"><span>Welcome back</span>, <span class="text-lime" data-no-i18n>{{ (user.full_name.split(' ')[0]) if user and user.full_name else '' }}</span></h2>
+            <p class="mt-2 max-w-xl text-sm text-slate sm:text-base">Here is your personalised plan, built from your profile.</p>
+          </div>
+          <a href="{{ url_for('profile') }}" class="inline-flex w-fit items-center gap-2 rounded-xl bg-royal px-5 py-3 text-sm font-semibold text-mint shadow-lg shadow-royal/30 transition hover:-translate-y-0.5 hover:bg-royal-soft">Edit profile →</a>
+        </div>
+        <dl class="relative mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-2xl border border-ink-600 bg-ink-950/60 p-4 backdrop-blur">
+            <dt class="text-[11px] font-medium uppercase tracking-wider text-slate">Education</dt>
+            <dd class="mt-1 text-lg font-semibold text-mint">{{ profile.education_level or '—' }}</dd>
+          </div>
+          <div class="rounded-2xl border border-ink-600 bg-ink-950/60 p-4 backdrop-blur">
+            <dt class="text-[11px] font-medium uppercase tracking-wider text-slate">CGPA</dt>
+            <dd class="mt-1 text-lg font-semibold text-lime" data-no-i18n>{{ profile.cgpa or '—' }}</dd>
+          </div>
+          <div class="rounded-2xl border border-ink-600 bg-ink-950/60 p-4 backdrop-blur">
+            <dt class="text-[11px] font-medium uppercase tracking-wider text-slate">Goal</dt>
+            <dd class="mt-1 truncate text-lg font-semibold text-mint" data-no-i18n title="{{ profile.career_goal or '' }}">{{ profile.career_goal or '—' }}</dd>
+          </div>
+          <div class="rounded-2xl border border-ink-600 bg-ink-950/60 p-4 backdrop-blur">
+            <dt class="text-[11px] font-medium uppercase tracking-wider text-slate">Study in</dt>
+            <dd class="mt-1 truncate text-lg font-semibold text-mint" data-no-i18n>{{ profile.preferred_country or '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- ============================================================
+           CAREER + UNIVERSITY
+           ============================================================ -->
+      <h2 class="dash-section-title" id="universities">Careers &amp; universities</h2>
+      <div class="two-col">
+      
+        <div class="card" style="padding:24px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">Career recommendations</h3>
+          <div id="careerList">
+            <div class="rec-card">
+              <div class="rec-main"><h4>Loading…</h4><p>Fetching your AI career recommendations</p></div>
+              <div class="rec-match"><div class="pct">–</div><div class="lbl">Match</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:24px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">University recommendations</h3>
+          <div id="universityList">
+            <div class="rec-card">
+              <div class="rec-main"><h4>Loading…</h4><p>Fetching your AI university matches</p></div>
+              <div class="rec-match"><div class="pct">–</div><div class="lbl">Admit odds</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           SCHOLARSHIPS + SUMMARY CARD (UPDATED)
+           ============================================================ -->
+      <h2 class="dash-section-title" id="scholarships">Scholarships</h2>
+      <div class="two-col">
+        <!-- Open Scholarships List -->
+        <div class="card" style="padding:24px;">
+          <h3 style="font-size:16px; margin-bottom:16px;">Open scholarships</h3>
+          <div id="scholarshipList">
+            <div class="rec-card">
+              <div class="rec-main"><h4>Loading…</h4><p>Fetching scholarships that match your profile</p></div>
+              <div class="rec-match"><div class="pct">–</div><div class="lbl">Left to apply</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Scholarship Summary Card -->
+        <div class="card" style="padding:24px; display: flex; flex-direction: column; justify-content: space-between;" id="scholarshipSummaryCard">
+          <h3 style="font-size:16px; margin-bottom:16px; display: flex; align-items: center; gap: 8px;">
+            <span style="color: #C0FF3E;">✨</span> Scholarship Summary
+          </h3>
+          
+          <div id="scholarshipSummaryContent" style="display: flex; flex-direction: column; gap: 14px; flex-grow: 1; justify-content: center;">
+            <p style="color: #93A19B; font-size: 14px;">Loading scholarship profile statistics...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           LEARNING ROADMAP
+           ============================================================ -->
+      <h2 class="dash-section-title" id="roadmap">Roadmap</h2>
+      <div class="card" style="padding:24px;">
+        <h3 style="font-size:16px; margin-bottom:20px;">Learning roadmap</h3>
+        <div class="roadmap-list">
+          <div class="roadmap-item"><span class="sem">Loading…</span><h4>Fetching your roadmap</h4><p>This will fill in from your AI recommendation</p></div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           EXTRA ADVICE
+           ============================================================ -->
+      <h2 class="dash-section-title" id="extra-advice">Extra advice</h2>
+      <div class="card" style="padding:24px;">
+        <ul id="extraAdviceList" style="margin:0; padding-left:20px; line-height:1.8;">
+          <li>Loading extra advice…</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const T = (s) => (window.EduI18n ? EduI18n.t(s) : s);
+
+  function showRecommendationError(message) {
+    document.querySelectorAll(
+      "#careerList, #universityList, #scholarshipList, .roadmap-list, #extraAdviceList, #scholarshipSummaryContent"
+    ).forEach((element) => {
+      element.textContent = message;
+    });
+  }
+
+  fetch("/recommendation?lang=" + encodeURIComponent((window.EduI18n && EduI18n.getLang()) || localStorage.getItem("edu_lang") || "en"))
+    .then((response) => response.json())
+    .then((ai) => {
+
+      if (ai.error) {
+        console.error("AI recommendation error:", ai.error);
+        showRecommendationError(`${T("Recommendations unavailable:")} ${ai.error}`);
+        return;
+      }
+
+      renderCareerRecommendations(ai.career_recommendations);
+      renderUniversities(ai.universities);
+      renderScholarships(ai.scholarships);
+      renderRoadmap(ai.roadmap);
+      renderExtraAdvice(ai.extra_advice);
+
+      if (window.EduCompassNotifications) {
+        const alerts = ai.opportunity_alerts || ai.alerts || ai.notifications || [];
+        window.EduCompassNotifications.render(alerts);
+      }
+
+    })
+    .catch((error) => {
+      console.error("Failed to fetch /recommendation:", error);
+      showRecommendationError(
+        T("Recommendations could not be loaded. Check the backend server output for details.")
+      );
+    });
+
+
+  // -----------------------------------------------------------
+  // Career Recommendations
+  // -----------------------------------------------------------
+  function renderCareerRecommendations(careers) {
+    const container = document.getElementById("careerList");
+    if (!container || !Array.isArray(careers)) return;
+
+    container.innerHTML = "";
+
+    careers.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "rec-card";
+      card.innerHTML = `
+        <div class="rec-main">
+          <h4>${item.career || "N/A"}</h4>
+          <p>${item.reason || ""}</p>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+
+  // -----------------------------------------------------------
+  // University Recommendations
+  // -----------------------------------------------------------
+  function renderUniversities(universities) {
+    const container = document.getElementById("universityList");
+    if (!container || !Array.isArray(universities)) return;
+
+    container.innerHTML = "";
+
+    universities.forEach((uni) => {
+      const card = document.createElement("div");
+      card.className = "rec-card";
+      card.innerHTML = `
+        <div class="rec-main">
+          <h4>${uni.name || "N/A"}</h4>
+          <p>${uni.country || ""}<br>${uni.reason || ""}</p>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+
+  // -----------------------------------------------------------
+  // Scholarships & Summary Logic
+  // -----------------------------------------------------------
+  function renderScholarships(scholarships) {
+    const container = document.getElementById("scholarshipList");
+    const summaryContainer = document.getElementById("scholarshipSummaryContent");
+    
+    if (!container || !Array.isArray(scholarships)) return;
+
+    // 1. Render standard scholarship cards
+    container.innerHTML = "";
+    scholarships.forEach((s) => {
+      const card = document.createElement("div");
+      card.className = "rec-card";
+      card.innerHTML = `
+        <div class="rec-main">
+          <h4>${s.name || "N/A"}</h4>
+          <p>${s.eligibility || ""}<br>${s.note || ""}</p>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    // 2. Compute Statistics Dynamically for the Summary Card
+    if (!summaryContainer) return;
+
+    if (scholarships.length === 0) {
+      summaryContainer.innerHTML = `<p style="color: #93A19B; font-size: 14px;">${T("No scholarships found matching your profile.")}</p>`;
+      return;
+    }
+
+    const totalScholarships = scholarships.length;
+    
+    // Country detection (parsing from Note, Eligibility, or Name if present)
+    const countriesSet = new Set();
+    scholarships.forEach(s => {
+      const textToSearch = `${s.name} ${s.eligibility} ${s.note}`.toLowerCase();
+      // Match common countries or country patterns
+      const countriesList = ["usa", "united states", "uk", "united kingdom", "canada", "germany", "australia", "sweden", "japan", "france", "italy", "netherlands", "europe"];
+      countriesList.forEach(country => {
+        if (textToSearch.includes(country)) {
+          countriesSet.add(country.toUpperCase());
+        }
+      });
+    });
+    const countriesCovered = countriesSet.size > 0 ? Array.from(countriesSet).join(", ") : null;
+
+    // Funding Type calculations
+    let fullyFundedCount = 0;
+    let partialCount = 0;
+    scholarships.forEach(s => {
+      const fullText = `${s.name} ${s.eligibility} ${s.note}`.toLowerCase();
+      if (fullText.includes("fully funded") || fullText.includes("full tuition") || fullText.includes("100%")) {
+        fullyFundedCount++;
+      } else if (fullText.includes("partial") || fullText.includes("half") || fullText.includes("contribution") || fullText.includes("stipend")) {
+        partialCount++;
+      }
+    });
+
+    // Best Scholarship Match (First/highest ranked matching your profile)
+    const bestMatch = scholarships[0] ? scholarships[0].name : null;
+
+    // Parse Earliest Application Deadline
+    let earliestDeadline = null;
+    let earliestDateObj = null;
+    
+    scholarships.forEach(s => {
+      const textToSearch = `${s.name} ${s.eligibility} ${s.note}`;
+      // Regex pattern searching for common date configurations (e.g. Oct 15, 2026 / 15-12-2026 / Dec 2026)
+      const dateRegex = /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}(?:, \d{4})?|\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\b/gi;
+      const matches = textToSearch.match(dateRegex);
+      if (matches) {
+        matches.forEach(dateStr => {
+          const parsedDate = Date.parse(dateStr);
+          if (!isNaN(parsedDate)) {
+            if (!earliestDateObj || parsedDate < earliestDateObj) {
+              earliestDateObj = parsedDate;
+              earliestDeadline = dateStr;
+            }
+          }
+        });
+      }
+    });
+
+    // 3. Build Safe HTML Output (Hiding missing fields)
+    let summaryHtml = `
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(192,255,62,0.15); padding-bottom: 12px; margin-bottom: 4px;">
+        <span style="color: #93A19B; font-size: 13px;">${T("Total Opportunities")}</span>
+        <span style="font-weight: 700; color: #D9FF85; font-size: 20px;">${totalScholarships}</span>
+      </div>
+    `;
+
+    if (countriesCovered) {
+      summaryHtml += `
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(192,255,62,0.15); padding-bottom: 12px; margin-bottom: 4px;">
+          <span style="color: #93A19B; font-size: 13px;">📍 ${T("Countries")}</span>
+          <span style="font-weight: 600; color: #F4FFF6; font-size: 13px; text-align: right;">${countriesCovered}</span>
+        </div>
+      `;
+    }
+
+    if (fullyFundedCount > 0 || partialCount > 0) {
+      summaryHtml += `
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(192,255,62,0.15); padding-bottom: 12px; margin-bottom: 4px;">
+          <span style="color: #93A19B; font-size: 13px;">💵 ${T("Funding Type")}</span>
+          <span style="font-weight: 600; color: #F4FFF6; font-size: 13px; text-align: right;">
+            ${fullyFundedCount > 0 ? `${fullyFundedCount} ${T('Fully Funded')}` : ''} 
+            ${fullyFundedCount > 0 && partialCount > 0 ? ' / ' : ''} 
+            ${partialCount > 0 ? `${partialCount} ${T('Partial')}` : ''}
+          </span>
+        </div>
+      `;
+    }
+
+    if (bestMatch) {
+      summaryHtml += `
+        <div style="display: flex; flex-direction: column; gap: 4px; border-bottom: 1px solid rgba(192,255,62,0.15); padding-bottom: 12px; margin-bottom: 4px;">
+          <span style="color: #93A19B; font-size: 13px;">🏆 ${T("Top Match")}</span>
+          <span style="font-weight: 600; color: #D9FF85; font-size: 14px; line-height: 1.4;">${bestMatch}</span>
+        </div>
+      `;
+    }
+
+    if (earliestDeadline) {
+      summaryHtml += `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 4px;">
+          <span style="color: #93A19B; font-size: 13px;">⏰ ${T("Next Deadline")}</span>
+          <span style="font-weight: 600; color: #C0FF3E; font-size: 13px;">${earliestDeadline}</span>
+        </div>
+      `;
+    }
+
+    summaryContainer.innerHTML = summaryHtml;
+  }
+
+
+  // -----------------------------------------------------------
+  // Learning Roadmap (3 / 6 / 12 months)
+  // -----------------------------------------------------------
+  function renderRoadmap(roadmap) {
+    const container = document.querySelector(".roadmap-list");
+    if (!container || !roadmap) return;
+
+    container.innerHTML = "";
+
+    const sections = [
+      { title: T("Next 3 Months"), steps: roadmap["3_months"] || [] },
+      { title: T("Next 6 Months"), steps: roadmap["6_months"] || [] },
+      { title: T("Next 12 Months"), steps: roadmap["12_months"] || [] }
+    ];
+
+    sections.forEach((section) => {
+      const item = document.createElement("div");
+      item.className = "roadmap-item";
+
+      const stepsHtml = section.steps
+        .map((step) => `<li>${step}</li>`)
+        .join("");
+
+      item.innerHTML = `
+        <span class="sem">${section.title}</span>
+        <ul>${stepsHtml}</ul>
+      `;
+
+      container.appendChild(item);
+    });
+  }
+
+
+  // -----------------------------------------------------------
+  // Extra Advice
+  // -----------------------------------------------------------
+  function renderExtraAdvice(tips) {
+    const container = document.getElementById("extraAdviceList");
+    if (!container || !Array.isArray(tips)) return;
+
+    container.innerHTML = "";
+
+    if (tips.length === 0) {
+      container.innerHTML = `<li>${T("No extra advice available right now.")}</li>`;
+      return;
+    }
+
+    tips.forEach((tip) => {
+      const li = document.createElement("li");
+      li.textContent = tip;
+      container.appendChild(li);
+    });
+  }
+
+});
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
+```

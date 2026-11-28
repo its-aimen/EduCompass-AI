@@ -1,0 +1,12 @@
+{# Language switcher (Tailwind). Labels are filled in by i18n.js from LANGS. #}
+<div class="relative inline-block text-start" data-no-i18n data-lang-switch>
+  <button type="button" data-lang-trigger aria-haspopup="listbox" aria-expanded="false"
+          class="inline-flex items-center gap-2 rounded-full border border-ink-600 bg-ink-800/80 px-3.5 py-2 text-[13px] font-medium text-mint backdrop-blur transition hover:border-lime hover:text-lime focus:outline-none focus-visible:ring-2 focus-visible:ring-lime">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>
+    <span data-lang-current>English</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+  <ul data-lang-menu role="listbox" hidden
+      class="absolute end-0 z-[200] mt-2 w-72 max-h-[70vh] overflow-y-auto rounded-2xl border border-ink-600 bg-ink-900 p-1.5 shadow-2xl shadow-black/60">
+  </ul>
+</div>

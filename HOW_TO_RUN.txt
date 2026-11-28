@@ -1,0 +1,29 @@
+EDUCOMPASS AI - WINDOWS SETUP
+=============================
+
+1. Install Python 3.11 or newer from https://www.python.org/downloads/.
+   During installation, enable "Add Python to PATH".
+
+2. Open backend\key.env in Notepad or VS Code.
+   Replace PASTE_YOUR_GOOGLE_AI_STUDIO_KEY_HERE with your COMPLETE key:
+
+   GEMINI_API_KEY=your_complete_key_here
+
+   Do not add quotation marks. Do not share or upload this file.
+   Get/create a key in Google AI Studio: https://aistudio.google.com/apikey
+
+3. Double-click RUN_ON_WINDOWS.bat.
+   The first run creates a local .venv and installs the required packages.
+   It then tests the configured models and starts the Flask website.
+
+4. Open http://127.0.0.1:5000 if it does not open automatically.
+
+IMPORTANT
+---------
+- This project folder does not contain a working API key. You must add your own.
+- No code can guarantee that Google's hosted model is always available. A 503
+  means the provider may be temporarily overloaded; the app now retries and
+  tries configured fallback models.
+- If the test reports 401/403, check the key and API access/permissions.
+- If it reports 429, check quota/rate limits. If it reports 503, try again later.
+- Keep backend\key.env private. It is excluded from Git by .gitignore.

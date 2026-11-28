@@ -1,0 +1,35 @@
+{# Shared <head> assets: fonts, Tailwind (CDN), site CSS, language engine. #}
+<script>
+  /* Runs before first paint so Urdu pages never flash LTR. */
+  (function(){
+    try{
+      var l=localStorage.getItem('edu_lang')||'en';
+      var rtl={ur:1,ar:1,fa:1};
+      document.documentElement.lang=l;
+      document.documentElement.dir=rtl[l]?'rtl':'ltr';
+    }catch(e){}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Nastaliq+Urdu:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  /* preflight is OFF so Tailwind never fights the existing style.css */
+  tailwind.config = {
+    corePlugins: { preflight: false },
+    theme: { extend: {
+      colors: {
+        ink:   { 950:'#0B0F14', 900:'#10161E', 800:'#151D28', 700:'#1B2636', 600:'#2B384A' },
+        mint:  '#F4FFF6',
+        lime:  { DEFAULT:'#C0FF3E', soft:'#D9FF85', deep:'#8FCC1A' },
+        royal: { DEFAULT:'#4361EE', soft:'#6F86F5' }
+      },
+      fontFamily: { display:['Space Grotesk','Inter','sans-serif'] }
+    } }
+  };
+</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='translations.js') }}"></script>
+<script src="{{ url_for('static', filename='translations_extra.js') }}"></script>
+<script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
