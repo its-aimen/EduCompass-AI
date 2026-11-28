@@ -6,22 +6,25 @@ EduCompass AI - Flask backend.
 
 from flask import Flask, request, jsonify, session, redirect, url_for, render_template
 from werkzeug.security import generate_password_hash, check_password_hash
-import sqlite3
 import os
+import psycopg2
+from psycopg2.extras import RealDictCursor
 from ai_service import generate_recommendations, LANGUAGE_NAMES
 import json, time
 
 app = Flask(__name__)
 app.secret_key = "educompass-dev-secret-change-me"
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-db_path = os.path.join(BASE_DIR, "students.db")
-
-
 def get_db():
-    connection = sqlite3.connect(db_path)
-    connection.row_factory = sqlite3.Row
-    return connection
+    """Open a connection to the Supabase PostgreSQL database."""
+    database_url = os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not set in the environment.")
+    return psycopg2.connect(
+        database_url,
+        cursor_factory=RealDictCursor,
+        sslmode="require"
+    )
 
 
 def login_required_redirect():
@@ -105,11 +108,14 @@ def signup():
     try:
         cursor.execute("""
         INSERT INTO users (full_name, email, password)
-        VALUES (?, ?, ?)
+        VALUES (%s, %s, %s)
+        RETURNING user_id
         """, (full_name, email, hashed_password))
+        new_user_id = cursor.fetchone()["user_id"]
         connection.commit()
-        new_user_id = cursor.lastrowid
-    except sqlite3.IntegrityError:
+    except psycopg2.errors.UniqueViolation:
+        connection.rollback()
+        cursor.close()
         connection.close()
         return "<h3>That email is already registered.</h3><a href='/signup'>Try again</a>"
 
@@ -129,7 +135,7 @@ def login():
 
     connection = get_db()
     cursor = connection.cursor()
-    cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+    cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
     user = cursor.fetchone()
     connection.close()
 
@@ -176,9 +182,9 @@ def profile():
         #                          the same form pre-filled with this data
         connection = get_db()
         cursor = connection.cursor()
-        cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
+        cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
         user_row = cursor.fetchone()
-        cursor.execute("SELECT * FROM student_profile WHERE user_id = ?", (user_id,))
+        cursor.execute("SELECT * FROM student_profile WHERE user_id = %s", (user_id,))
         profile_row = cursor.fetchone()
         connection.close()
 
@@ -190,7 +196,8 @@ def profile():
 
     # ---- POST: save / update the profile ----
     education_level = request.form.get("education_level")
-    cgpa = request.form.get("cgpa")
+    cgpa_value = request.form.get("cgpa", "").strip()
+    cgpa = float(cgpa_value) if cgpa_value else None
     interests = request.form.get("interests")
     skills = request.form.get("skills")
     preferred_country = request.form.get("preferred_country")
@@ -208,15 +215,15 @@ def profile():
     connection = get_db()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT profile_id FROM student_profile WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT profile_id FROM student_profile WHERE user_id = %s", (user_id,))
     existing = cursor.fetchone()
 
     if existing:
         cursor.execute("""
         UPDATE student_profile
-        SET education_level = ?, cgpa = ?, interests = ?, skills = ?,
-            preferred_country = ?, budget = ?, career_goal = ?
-        WHERE user_id = ?
+        SET education_level = %s, cgpa = %s, interests = %s, skills = %s,
+            preferred_country = %s, budget = %s, career_goal = %s
+        WHERE user_id = %s
         """, (education_level, cgpa, interests, skills,
               preferred_country, budget, career_goal, user_id))
     else:
@@ -224,7 +231,7 @@ def profile():
         INSERT INTO student_profile
         (user_id, education_level, cgpa, interests, skills,
          preferred_country, budget, career_goal)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """, (user_id, education_level, cgpa, interests, skills,
               preferred_country, budget, career_goal))
 
@@ -249,9 +256,9 @@ def dashboard():
     user_id = session["user_id"]
     connection = get_db()
     cursor = connection.cursor()
-    cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
     user = cursor.fetchone()
-    cursor.execute("SELECT * FROM student_profile WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM student_profile WHERE user_id = %s", (user_id,))
     profile_row = cursor.fetchone()
     connection.close()
 
@@ -274,7 +281,7 @@ def settings():
     user_id = session["user_id"]
     connection = get_db()
     cursor = connection.cursor()
-    cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
     user = cursor.fetchone()
     connection.close()
 
@@ -285,9 +292,9 @@ def settings():
 def student_profile_api(user_id):
     connection = get_db()
     cursor = connection.cursor()
-    cursor.execute("SELECT * FROM users WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
     user = cursor.fetchone()
-    cursor.execute("SELECT * FROM student_profile WHERE user_id = ?", (user_id,))
+    cursor.execute("SELECT * FROM student_profile WHERE user_id = %s", (user_id,))
     profile_row = cursor.fetchone()
     connection.close()
 
@@ -308,7 +315,7 @@ def recommendation():
     if "user_id" in session:
         connection = get_db()
         cursor = connection.cursor()
-        cursor.execute("SELECT * FROM student_profile WHERE user_id = ?", (session["user_id"],))
+        cursor.execute("SELECT * FROM student_profile WHERE user_id = %s", (session["user_id"],))
         profile_row = cursor.fetchone()
         connection.close()
 
